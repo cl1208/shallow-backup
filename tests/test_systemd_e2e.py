@@ -121,9 +121,10 @@ def test_scheduled_backups(computer):
     # Next run, and nothing to change
     computer.configure("30 4 * * *")
     output = computer.cli("--update-schedule")
-    expected = re.search(r"Next backup:\S* (?:\x1b\[\S+)?(.+?)(?:\x1b|\n)", output)[1]
+    output = re.sub(r"\x1b\[\d+m", "", output)
+    expected = re.search(r"Next backup: \w+, (.+)", output)[1]
     actual = run("systemctl", "--user", "list-timers", "--no-legend", TIMER)
-    assert expected.split(", ")[1] + ":00" in actual
+    assert f"{expected}:00" in actual
     assert "already matches" in computer.cli("--update-schedule")
 
     # Installing it again after the last run doesn't start a backup
