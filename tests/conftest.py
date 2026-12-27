@@ -36,6 +36,20 @@ job_process = subprocess.Popen(
 print("service spawned with pid:", job_process.pid)
 """
 
+# The timer is active if "loaded" exists
+FAKE_SYSTEMCTL = """#!/bin/sh
+echo "systemctl $*" >> "{root}/systemctl.log"
+if [ -f "{root}/broken" ]; then echo "Failed to connect to bus" >&2; exit 1; fi
+case "$2" in
+is-active|is-enabled) [ -f "{root}/loaded" ] || exit 3 ;;
+start)
+	if [ -f "{root}/refuse" ]; then /bin/rm "{root}/refuse"; echo "refused" >&2; exit 1; fi
+	: > "{root}/loaded" ;;
+disable) /bin/rm -f "{root}/loaded" ;;
+show) echo "$UNIT_PATH" ;;
+esac
+"""
+
 
 @pytest.fixture(autouse=True)
 def scheduler(tmp_path_factory, monkeypatch):
@@ -51,7 +65,8 @@ def scheduler(tmp_path_factory, monkeypatch):
     )
     scripts = {
         "launchctl": FAKE_LAUNCHCTL.format(root=root, python=sys.executable),
-        "systemctl": "#!/bin/sh\nexit 1\n",
+        "systemctl": FAKE_SYSTEMCTL.format(root=root),
+        "loginctl": f'#!/bin/sh\n/bin/cat "{root}/linger"\n',
         "osascript": f'#!/bin/sh\necho "$*" >> "{root}/notifications"\n',
         "notify-send": f'#!/bin/sh\necho "$*" >> "{root}/notifications"\n',
     }
@@ -68,6 +83,9 @@ def scheduler(tmp_path_factory, monkeypatch):
     yield SimpleNamespace(
         loaded=root / "loaded",
         refuse=root / "refuse",
+        broken=root / "broken",
+        linger=root / "linger",
+        bin=bin_dir,
         job=lambda: plistlib.loads((root / "loaded").read_bytes()),
         # What was changed, and not only looked at
         changes=lambda: [

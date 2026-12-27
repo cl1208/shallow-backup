@@ -47,3 +47,6 @@ class Scheduler(Protocol):
 
     def run_now(self) -> None:
         """Run the installed job, and wait until it ends. Doesn't say if it worked."""
+
+    def note(self) -> str | None:
+        """What the user should know after installing the schedule."""

@@ -252,9 +252,9 @@ To do it without the menu, add this to the config with `$ shallow-backup --edit`
 $ shallow-backup --update-schedule
 ```
 
-This uses launchd on macOS. Linux isn't supported yet, but you can schedule `$ shallow-backup --auto-backup` yourself.
+This uses launchd on macOS, and a systemd user timer on Linux. If your computer has neither, schedule `$ shallow-backup --auto-backup` yourself.
 
-The schedule includes your `PATH` and variables like `GNUPGHOME`, because launchd doesn't have the ones from your shell. Run `--update-schedule` again whenever you change those or the interval, install an AI tool, or move `shallow-backup`.
+The schedule includes your `PATH` and variables like `GNUPGHOME`, because the scheduler doesn't have the ones from your shell. Run `--update-schedule` again whenever you change those or the interval, install an AI tool, or move `shallow-backup`.
 
 | To | Run |
 |---|---|
@@ -264,14 +264,16 @@ The schedule includes your `PATH` and variables like `GNUPGHOME`, because launch
 
 To test the schedule, choose **Back up now** in the menu. It runs the backup through the scheduler, and says whether it worked.
 
-If the computer is asleep when it should back up, it backs up once when it wakes up. Backups are skipped while it's shut down or you're logged out.
+If the computer is asleep when it should back up, it backs up once when it wakes up. On Linux, it also catches up after being shut down. On macOS, those backups are skipped.
+
+Backups only run while you're logged in. On Linux, run `$ loginctl enable-linger` to also run them when you aren't.
 
 An automatic backup includes everything that `--backup-all` does. It commits without asking, so nobody checks for secrets that `trufflehog` doesn't find. Think about that before you turn on `auto-push-to-remote`, especially if the repo is public.
 
 - The commits are called "shallow-backup: automated backup". If [`ai_tool`](#ai-help-with-merging) is set, that tool writes the title instead. This sends the changes to its provider without asking first. Files that look private are left out, and nothing is sent if `trufflehog` finds a possible secret in the changes. If the tool fails or takes too long, the commit keeps the default title.
 - If several computers share the repo, their commits can pile up on both sides. Run `--sync-dots` to merge them. Until then, pushes from this computer fail, but its backups are still committed.
 - It doesn't back up if you pulled changes from another computer without installing them, because that would undo them. Use `--sync-dots` instead of `git pull`.
-- Pushing has to work without a password or passphrase. Only the `ssh-agent` that comes with macOS is available, not one that your shell starts.
+- Pushing has to work without a password or passphrase. An `ssh-agent` that your shell starts isn't available, but the one that comes with macOS is.
 - If your commits are signed, signing has to work without a passphrase too.
 - macOS may ask for permission when a backup reads folders like Desktop or Documents, and the backup waits until you answer. Other files need Full Disk Access. The permission belongs to the Python that runs `shallow-backup`, and `--update-schedule` prints its path. Add it in System Settings > Privacy & Security > Full Disk Access. This lets everything that runs with that Python read all of your files, and you may have to do it again after Python is updated.
 - Only one `shallow-backup` can change the backup at a time. An automatic backup waits up to 10 minutes for another one to finish.

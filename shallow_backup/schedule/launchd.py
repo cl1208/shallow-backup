@@ -8,6 +8,7 @@ import os
 import plistlib
 import re
 import subprocess
+import sys
 import time
 from datetime import datetime
 from math import prod
@@ -200,3 +201,9 @@ class LaunchdScheduler:
             raise self.error((result.stderr or result.stdout).strip())
         while is_running(int(pid.group())):
             time.sleep(0.2)
+
+    def note(self) -> str | None:
+        # Permissions belong to the program that runs the script
+        return Messages.SCHEDULE_MACOS_NOTE.format(
+            python=os.path.realpath(sys.executable)
+        )

@@ -212,10 +212,8 @@ def schedule(scheduler: Scheduler, interval: str) -> None:
     )
     print_next_run(scheduler)
     print_path_blue(Messages.AUTO_BACKUP_LOG, str(log_path()))
-    if platform.system() == "Darwin":
-        # Permissions belong to the program that runs the script
-        python = os.path.realpath(sys.executable)
-        print_yellow_bold(Messages.SCHEDULE_MACOS_NOTE.format(python=python))
+    if note := scheduler.note():
+        print_yellow_bold(note)
 
 
 def unschedule(scheduler: Scheduler) -> None:
